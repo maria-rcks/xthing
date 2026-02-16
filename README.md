@@ -1,0 +1,25 @@
+<div align="center">
+  <h2>Xthing</h2>
+  <em>Fullscreen mockup mode for posts on X.</em>
+</div>
+
+## Features
+
+- Adds a **Fullscreen** option to post menus (`...`).
+- Opens the selected post in a fullscreen overlay.
+- Quick inline editing (text, handle, counts, date, avatar, verification badge).
+- Copy the fullscreen post as **PNG**.
+
+## Quick Start
+
+```bash
+bun install
+bun run build
+```
+
+## Load in Chrome
+
+1. Open `chrome://extensions`
+2. Enable **Developer mode**
+3. Click **Load unpacked**
+4. Select `dist/`
