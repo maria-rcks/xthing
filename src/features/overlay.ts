@@ -2,7 +2,7 @@ import { OVERLAY_ID, MENU_ITEM_ATTR } from "../constants";
 import { copyIconSvgMarkup, editIconSvgMarkup } from "../ui/icons";
 import { getOverlayBackground } from "../utils/color";
 import { stopEvent } from "../utils/dom";
-import { copyTweetAsPng, getCopyRenderPresets } from "./copy";
+import { copyTweetAsPng } from "./copy";
 import {
   insertMediaAttachment,
   wireAttachmentEditing,
@@ -71,17 +71,8 @@ export function createOverlayController() {
 
     const copyButton = document.createElement("button");
     copyButton.className = "x-fullscreen-copy";
-    copyButton.ariaLabel = "Copy tweet as PNG options";
+    copyButton.ariaLabel = "Copy tweet as PNG";
     copyButton.innerHTML = copyIconSvgMarkup();
-
-    const copyControl = document.createElement("div");
-    copyControl.className = "xfs-copy-control";
-
-    const copyMeta = document.createElement("div");
-    copyMeta.className = "xfs-copy-meta";
-
-    const copyMenu = document.createElement("div");
-    copyMenu.className = "xfs-copy-menu";
 
     const mediaButton = document.createElement("button");
     mediaButton.className = "x-fullscreen-media";
@@ -214,38 +205,10 @@ export function createOverlayController() {
       return { ensureVerifyControl };
     });
 
-    const setCopyMenuOpen = (open: boolean) => {
-      copyControl.classList.toggle("is-open", open);
-    };
-
-    const rebuildCopyMenu = () => {
-      const presets = getCopyRenderPresets(clone);
-      const defaultPreset = presets[0];
-      copyMeta.textContent = `${defaultPreset.canvasWidth}×${defaultPreset.canvasHeight}`;
-      copyButton.title = `Copy PNG options (${defaultPreset.canvasWidth}×${defaultPreset.canvasHeight})`;
-      copyButton.ariaLabel = `Copy PNG options (${defaultPreset.canvasWidth}×${defaultPreset.canvasHeight})`;
-
-      copyMenu.replaceChildren();
-
-      presets.forEach((preset) => {
-        const option = document.createElement("button");
-        option.type = "button";
-        option.className = "xfs-copy-menu-item";
-        option.innerHTML = `<strong>${preset.label}</strong><span>${preset.canvasWidth}×${preset.canvasHeight}</span>`;
-        option.addEventListener("click", async (event) => {
-          stopEvent(event);
-          await copyTweetAsPng(clone, copyButton, preset);
-          setCopyMenuOpen(false);
-        });
-        copyMenu.appendChild(option);
-      });
-    };
-
-    copyButton.addEventListener("click", (event) => {
+    copyButton.addEventListener("click", async (event) => {
       event.preventDefault();
       event.stopPropagation();
-      rebuildCopyMenu();
-      setCopyMenuOpen(!copyControl.classList.contains("is-open"));
+      await copyTweetAsPng(shell, copyButton);
     });
 
     mediaButton.addEventListener("click", (event) => {
@@ -287,23 +250,13 @@ export function createOverlayController() {
 
     shell.appendChild(clone);
     overlay.appendChild(shell);
-    copyControl.appendChild(copyButton);
-    copyControl.appendChild(copyMeta);
-    copyControl.appendChild(copyMenu);
-
     overlay.appendChild(closeButton);
     overlay.appendChild(editButton);
     overlay.appendChild(mediaButton);
-    overlay.appendChild(copyControl);
-
-    overlay.addEventListener("click", (event) => {
-      if (event.target === overlay) close();
-      setCopyMenuOpen(false);
-    });
+    overlay.appendChild(copyButton);
 
     document.body.appendChild(overlay);
     document.addEventListener("keydown", onEsc);
-    rebuildCopyMenu();
   };
 
   return { openFromTweet, close };
