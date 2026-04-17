@@ -70,7 +70,7 @@ export function injectStyles() {
 
     .x-fullscreen-copy {
       position: fixed;
-      top: 108px;
+      top: 154px;
       right: 16px;
       width: 38px;
       height: 38px;
@@ -89,14 +89,91 @@ export function injectStyles() {
       background: rgba(39, 44, 48, 0.95);
     }
 
+    .x-fullscreen-media {
+      position: fixed;
+      top: 108px;
+      right: 16px;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      background: rgba(15, 20, 25, 0.9);
+      color: white;
+      cursor: pointer;
+      z-index: 2147483647;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .x-fullscreen-media:hover {
+      background: rgba(39, 44, 48, 0.95);
+    }
+
     .x-fullscreen-clone.xfs-is-editing [data-testid="tweetText"],
     .x-fullscreen-clone.xfs-is-editing [data-xfs-editable="1"] {
       cursor: text;
     }
 
     .x-fullscreen-clone.xfs-is-editing svg[data-testid="icon-verified"],
-    .x-fullscreen-clone.xfs-is-editing [data-xfs-image-editable="1"] {
+    .x-fullscreen-clone.xfs-is-editing [data-xfs-image-editable="1"],
+    .x-fullscreen-clone.xfs-is-editing [data-xfs-media-root="1"] {
       cursor: pointer;
+    }
+
+    .xfs-media-root {
+      position: relative;
+      display: block;
+      margin-top: 12px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #0f1419;
+    }
+
+    .xfs-custom-media-root {
+      border: 1px solid #2f3336;
+    }
+
+    .xfs-media-asset {
+      width: 100%;
+      max-height: min(70vh, 680px);
+      object-fit: cover;
+      display: block;
+      background: #0f1419;
+    }
+
+    .xfs-media-toolbar {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 3;
+    }
+
+    .x-fullscreen-clone.xfs-is-editing .xfs-media-root:hover .xfs-media-toolbar {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .xfs-media-action {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.82);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .xfs-media-action-danger {
+      color: #ff9b9b;
     }
 
     .xfs-quote-card {
@@ -141,22 +218,31 @@ export function injectStyles() {
 
     .xfs-image-modal {
       width: min(420px, 95vw);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 14px;
+      border: 1px solid #2f3336;
+      border-radius: 18px;
       color: #e7e9ea;
-      padding: 14px;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+      padding: 18px;
       display: grid;
-      gap: 10px;
+      gap: 12px;
     }
 
     .xfs-image-modal h3 {
       margin: 0;
-      font-size: 16px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .xfs-image-description {
+      margin: 0;
+      color: #71767b;
+      font-size: 13px;
+      line-height: 1.45;
     }
 
     .xfs-image-dropzone {
-      border: 1px dashed rgba(255, 255, 255, 0.35);
-      border-radius: 12px;
+      border: 1px dashed #2f3336;
+      border-radius: 16px;
       min-height: 140px;
       display: grid;
       place-items: center;
@@ -168,12 +254,50 @@ export function injectStyles() {
       cursor: pointer;
       user-select: none;
       white-space: pre-line;
-      background: rgba(255, 255, 255, 0.03);
+      background: #080808;
     }
 
     .xfs-image-dropzone.is-drag {
-      border-color: #1d9bf0;
-      background: rgba(29, 155, 240, 0.12);
+      border-color: #71767b;
+      background: #111;
+    }
+
+    .xfs-image-url-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+    }
+
+    .xfs-image-url-input {
+      width: 100%;
+      border: 1px solid #2f3336;
+      border-radius: 14px;
+      background: #080808;
+      color: #e7e9ea;
+      height: 44px;
+      padding: 0 14px;
+      font-size: 14px;
+    }
+
+    .xfs-image-url-apply,
+    .xfs-image-remove {
+      border: 1px solid #2f3336;
+      border-radius: 999px;
+      background: #000;
+      color: #e7e9ea;
+      padding: 0 14px;
+      height: 44px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .xfs-image-remove {
+      color: #ff9b9b;
+    }
+
+    .xfs-image-modal-actions {
+      display: flex;
+      justify-content: flex-end;
     }
 
     .xfs-image-help {

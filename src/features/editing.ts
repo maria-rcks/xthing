@@ -1,6 +1,7 @@
-import { openImagePickerModal } from "./modals";
+import { openImagePickerModal, openMediaPickerModal } from "./modals";
 import { parseCountInput, formatCompactCount, updateCountAria } from "../utils/count";
 import { focusEnd, stopEvent } from "../utils/dom";
+import { MediaKind } from "../utils/file";
 
 export function toggleTweetTextEditing(clone: HTMLElement, enabled: boolean) {
   const textBlocks = clone.querySelectorAll<HTMLElement>('[data-testid="tweetText"]');
@@ -196,6 +197,7 @@ export function wireImageEditing(clone: HTMLElement) {
 
     const openPicker = (event: Event) => {
       if (!clone.classList.contains("xfs-is-editing")) return;
+      if ((event.target as Element | null)?.closest(".xfs-quote-remove")) return;
 
       stopEvent(event);
 
@@ -220,6 +222,166 @@ export function wireImageEditing(clone: HTMLElement) {
       true,
     );
   });
+}
+
+type MediaSelection = {
+  kind: MediaKind;
+  url: string;
+};
+
+type EditableMediaTarget = {
+  kind: MediaKind;
+  root: HTMLElement;
+};
+
+function inferMediaKindFromRoot(root: HTMLElement): MediaKind {
+  if (
+    root.matches('a[href*="/video/"]') ||
+    !!root.querySelector('video, button[aria-label="Play Video"], [aria-label="Play Video"]')
+  ) {
+    return "video";
+  }
+
+  return "image";
+}
+
+function collectEditableMediaTargets(clone: HTMLElement): EditableMediaTarget[] {
+  const roots = new Set<HTMLElement>();
+
+  clone
+    .querySelectorAll<HTMLElement>('a[href*="/photo/"], a[href*="/video/"], video')
+    .forEach((node) => {
+      const root =
+        node.closest<HTMLElement>('a[href*="/photo/"], a[href*="/video/"]') ||
+        node.closest<HTMLElement>("video") ||
+        node;
+
+      if (
+        !root ||
+        root.closest(
+          '[data-testid="User-Name"], [data-testid="Tweet-User-Avatar"], .xfs-quote-remove',
+        )
+      ) {
+        return;
+      }
+
+      roots.add(root);
+    });
+
+  return Array.from(roots).map((root) => ({ kind: inferMediaKindFromRoot(root), root }));
+}
+
+function createMediaNode(selection: MediaSelection): HTMLElement {
+  if (selection.kind === "video") {
+    const video = document.createElement("video");
+    video.className = "xfs-media-asset";
+    video.controls = true;
+    video.loop = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    video.src = selection.url;
+    return video;
+  }
+
+  const image = document.createElement("img");
+  image.className = "xfs-media-asset";
+  image.alt = "Edited attachment";
+  image.draggable = false;
+  image.src = selection.url;
+  return image;
+}
+
+function applySelectionToMediaRoot(root: HTMLElement, selection: MediaSelection) {
+  root.classList.add("xfs-media-root", "xfs-custom-media-root");
+  root.dataset.xfsMediaKind = selection.kind;
+  root.removeAttribute("href");
+  root.removeAttribute("target");
+  root.removeAttribute("rel");
+  root.innerHTML = "";
+  root.appendChild(createMediaNode(selection));
+}
+
+function mountMediaToolbar(clone: HTMLElement, root: HTMLElement, kind: MediaKind) {
+  root.classList.add("xfs-media-root");
+  root.dataset.xfsMediaKind = kind;
+  root.setAttribute("data-xfs-media-root", "1");
+
+  if (root.dataset.xfsMediaBound === "1") return;
+  root.dataset.xfsMediaBound = "1";
+
+  const openPicker = (event: Event) => {
+    if (!clone.classList.contains("xfs-is-editing")) return;
+    if ((event.target as Element | null)?.closest(".xfs-media-toolbar, .xfs-quote-remove")) return;
+
+    stopEvent(event);
+    openMediaPickerModal({
+      modalColor: getComputedStyle(clone).backgroundColor || "rgb(0, 0, 0)",
+      onApply: (selection) => {
+        applySelectionToMediaRoot(root, selection);
+      },
+      onRemove: () => root.remove(),
+      title: "Edit attachment",
+    });
+  };
+
+  const toolbar = document.createElement("div");
+  toolbar.className = "xfs-media-toolbar";
+
+  const editButton = document.createElement("button");
+  editButton.type = "button";
+  editButton.className = "xfs-media-action";
+  editButton.textContent = "Replace";
+  editButton.addEventListener("click", openPicker);
+
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.className = "xfs-media-action xfs-media-action-danger";
+  removeButton.textContent = "Remove";
+  removeButton.addEventListener("click", (event) => {
+    if (!clone.classList.contains("xfs-is-editing")) return;
+    stopEvent(event);
+    root.remove();
+  });
+
+  toolbar.appendChild(editButton);
+  toolbar.appendChild(removeButton);
+  root.appendChild(toolbar);
+
+  root.addEventListener("click", openPicker, true);
+  root.addEventListener(
+    "mousedown",
+    (event) => {
+      if (!clone.classList.contains("xfs-is-editing")) return;
+      if ((event.target as Element | null)?.closest(".xfs-media-toolbar")) return;
+      stopEvent(event);
+    },
+    true,
+  );
+}
+
+export function wireAttachmentEditing(clone: HTMLElement) {
+  collectEditableMediaTargets(clone).forEach(({ kind, root }) => {
+    mountMediaToolbar(clone, root, kind);
+  });
+}
+
+export function insertMediaAttachment(clone: HTMLElement, selection: MediaSelection) {
+  const root = document.createElement("div");
+  applySelectionToMediaRoot(root, selection);
+
+  const insertBefore =
+    clone.querySelector<HTMLElement>(".xfs-quote-card")?.parentElement ||
+    clone.querySelector<HTMLElement>('[data-testid="reply"]')?.closest("div[role='group']")
+      ?.parentElement;
+
+  if (insertBefore?.parentElement) {
+    insertBefore.parentElement.insertBefore(root, insertBefore);
+  } else {
+    clone.appendChild(root);
+  }
+
+  mountMediaToolbar(clone, root, selection.kind);
 }
 
 function findQuotedTweetCards(clone: HTMLElement): HTMLElement[] {
@@ -259,9 +421,7 @@ export function wireQuoteRemoval(clone: HTMLElement) {
     removeButton.addEventListener("click", (event) => {
       if (!clone.classList.contains("xfs-is-editing")) return;
       stopEvent(event);
-
-      const quoteLink = card.closest<HTMLElement>('a[href*="/status/"]');
-      const removeTarget = quoteLink || card;
+      const removeTarget = card.parentElement?.childElementCount === 2 ? card.parentElement : card;
       removeTarget.remove();
     });
 

@@ -4,13 +4,16 @@ import { getOverlayBackground } from "../utils/color";
 import { stopEvent } from "../utils/dom";
 import { copyTweetAsPng } from "./copy";
 import {
+  insertMediaAttachment,
+  wireAttachmentEditing,
   wireClickToEditText,
   toggleTweetTextEditing,
   wireCountControlEditing,
   wireImageEditing,
   wireQuoteRemoval,
 } from "./editing";
-import { openDatePickerModal } from "./modals";
+import { openDatePickerModal, openMediaPickerModal } from "./modals";
+import { MediaKind } from "../utils/file";
 import {
   getDisplayNameSpanFromUserName,
   getHandleSpanFromUserName,
@@ -25,6 +28,11 @@ import {
 } from "./verified";
 
 export function createOverlayController() {
+  type MediaSelection = {
+    kind: MediaKind;
+    url: string;
+  };
+
   let previousBodyOverflow = "";
 
   const onEsc = (event: KeyboardEvent) => {
@@ -66,6 +74,11 @@ export function createOverlayController() {
     copyButton.ariaLabel = "Copy tweet as PNG";
     copyButton.innerHTML = copyIconSvgMarkup();
 
+    const mediaButton = document.createElement("button");
+    mediaButton.className = "x-fullscreen-media";
+    mediaButton.ariaLabel = "Add attachment";
+    mediaButton.textContent = "+";
+
     const shell = document.createElement("div");
     shell.className = "x-fullscreen-shell";
 
@@ -80,6 +93,7 @@ export function createOverlayController() {
     clone.style.zoom = `${scale}`;
 
     wireImageEditing(clone);
+    wireAttachmentEditing(clone);
     wireQuoteRemoval(clone);
 
     const userNameBlocks = Array.from(
@@ -197,6 +211,19 @@ export function createOverlayController() {
       await copyTweetAsPng(clone, copyButton);
     });
 
+    mediaButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      openMediaPickerModal({
+        modalColor: getComputedStyle(clone).backgroundColor || "rgb(0, 0, 0)",
+        onApply: (selection: MediaSelection) => {
+          insertMediaAttachment(clone, selection);
+        },
+        title: "Add attachment",
+      });
+    });
+
     let isEditing = false;
     editButton.addEventListener("click", (event) => {
       event.preventDefault();
@@ -225,6 +252,7 @@ export function createOverlayController() {
     overlay.appendChild(shell);
     overlay.appendChild(closeButton);
     overlay.appendChild(editButton);
+    overlay.appendChild(mediaButton);
     overlay.appendChild(copyButton);
 
     overlay.addEventListener("click", (event) => {

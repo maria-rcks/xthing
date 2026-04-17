@@ -1,6 +1,11 @@
 import { parseDateFromNode, formatTwitterDate, toDateTimeLocalValue } from "../utils/date";
 import { stopEvent } from "../utils/dom";
-import { readFileAsDataUrl } from "../utils/file";
+import {
+  inferMediaKindFromFile,
+  inferMediaKindFromUrl,
+  MediaKind,
+  readFileAsDataUrl,
+} from "../utils/file";
 
 export function openDatePickerModal(dateNode: HTMLElement) {
   const backdrop = document.createElement("div");
@@ -106,6 +111,37 @@ export function openImagePickerModal(
   onApply: (nextUrl: string) => void,
   modalColor: string,
 ) {
+  openMediaPickerModal({
+    accept: "image/*",
+    modalColor,
+    onApply: (selection) => {
+      if (selection.kind !== "image") return;
+      onApply(selection.url);
+    },
+    title,
+  });
+}
+
+type MediaSelection = {
+  kind: MediaKind;
+  url: string;
+};
+
+type MediaPickerOptions = {
+  accept?: string;
+  modalColor: string;
+  onApply: (selection: MediaSelection) => void;
+  onRemove?: () => void;
+  title: string;
+};
+
+export function openMediaPickerModal({
+  accept = "image/*,video/*",
+  modalColor,
+  onApply,
+  onRemove,
+  title,
+}: MediaPickerOptions) {
   const backdrop = document.createElement("div");
   backdrop.className = "xfs-image-modal-backdrop";
 
@@ -117,9 +153,29 @@ export function openImagePickerModal(
   const heading = document.createElement("h3");
   heading.textContent = title;
 
+  const description = document.createElement("p");
+  description.className = "xfs-image-description";
+  description.textContent = "Upload a file or paste a direct URL for an image or video.";
+
   const dropzone = document.createElement("div");
   dropzone.className = "xfs-image-dropzone";
-  dropzone.textContent = "Drop an image here\nor paste an image\nor click to upload";
+  dropzone.textContent = "Drop media here\nor paste a URL\nor click to upload";
+
+  const urlRow = document.createElement("div");
+  urlRow.className = "xfs-image-url-row";
+
+  const urlInput = document.createElement("input");
+  urlInput.type = "url";
+  urlInput.className = "xfs-image-url-input";
+  urlInput.placeholder = "https://.../image.png or video.mp4";
+
+  const useUrlButton = document.createElement("button");
+  useUrlButton.type = "button";
+  useUrlButton.className = "xfs-image-url-apply";
+  useUrlButton.textContent = "Use URL";
+
+  const actions = document.createElement("div");
+  actions.className = "xfs-image-modal-actions";
 
   const help = document.createElement("p");
   help.className = "xfs-image-help";
@@ -127,7 +183,7 @@ export function openImagePickerModal(
 
   const fileInput = document.createElement("input");
   fileInput.type = "file";
-  fileInput.accept = "image/*";
+  fileInput.accept = accept;
   fileInput.style.display = "none";
 
   const close = () => {
@@ -135,9 +191,9 @@ export function openImagePickerModal(
     backdrop.remove();
   };
 
-  const applyAndClose = (nextUrl: string) => {
+  const applyAndClose = (nextUrl: string, kind: MediaKind) => {
     if (!nextUrl) return;
-    onApply(nextUrl);
+    onApply({ kind, url: nextUrl });
     close();
   };
 
@@ -152,10 +208,23 @@ export function openImagePickerModal(
     if (!file) return;
 
     try {
-      applyAndClose(await readFileAsDataUrl(file));
+      applyAndClose(await readFileAsDataUrl(file), inferMediaKindFromFile(file));
     } catch {
       // ignore
     }
+  });
+
+  const applyUrlInput = () => {
+    const nextUrl = urlInput.value.trim();
+    if (!nextUrl) return;
+    applyAndClose(nextUrl, inferMediaKindFromUrl(nextUrl));
+  };
+
+  useUrlButton.addEventListener("click", applyUrlInput);
+  urlInput.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    applyUrlInput();
   });
 
   dropzone.addEventListener("click", () => fileInput.click());
@@ -175,10 +244,10 @@ export function openImagePickerModal(
     dropzone.classList.remove("is-drag");
 
     const file = event.dataTransfer?.files?.[0];
-    if (!file || !file.type.startsWith("image/")) return;
+    if (!file || (!file.type.startsWith("image/") && !file.type.startsWith("video/"))) return;
 
     try {
-      applyAndClose(await readFileAsDataUrl(file));
+      applyAndClose(await readFileAsDataUrl(file), inferMediaKindFromFile(file));
     } catch {
       // ignore
     }
@@ -196,7 +265,7 @@ export function openImagePickerModal(
 
       event.preventDefault();
       try {
-        applyAndClose(await readFileAsDataUrl(file));
+        applyAndClose(await readFileAsDataUrl(file), inferMediaKindFromFile(file));
       } catch {
         // ignore
       }
@@ -206,7 +275,8 @@ export function openImagePickerModal(
     const pastedText = event.clipboardData?.getData("text/plain")?.trim() || "";
     if (/^https?:\/\//i.test(pastedText)) {
       event.preventDefault();
-      applyAndClose(pastedText);
+      urlInput.value = pastedText;
+      applyUrlInput();
     }
   });
 
@@ -214,9 +284,26 @@ export function openImagePickerModal(
     if (event.target === backdrop) close();
   });
 
+  if (onRemove) {
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "xfs-image-remove";
+    removeButton.textContent = "Remove";
+    removeButton.addEventListener("click", () => {
+      onRemove();
+      close();
+    });
+    actions.appendChild(removeButton);
+  }
+
   modal.appendChild(heading);
+  modal.appendChild(description);
   modal.appendChild(dropzone);
+  urlRow.appendChild(urlInput);
+  urlRow.appendChild(useUrlButton);
+  modal.appendChild(urlRow);
   modal.appendChild(help);
+  modal.appendChild(actions);
   modal.appendChild(fileInput);
 
   backdrop.appendChild(modal);
