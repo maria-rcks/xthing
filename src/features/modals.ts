@@ -1,4 +1,5 @@
 import { parseDateFromNode, formatTwitterDate, toDateTimeLocalValue } from "../utils/date";
+import { stopEvent } from "../utils/dom";
 import { readFileAsDataUrl } from "../utils/file";
 
 export function openDatePickerModal(dateNode: HTMLElement) {
@@ -28,12 +29,14 @@ export function openDatePickerModal(dateNode: HTMLElement) {
   apply.setAttribute("data-primary", "1");
 
   const close = () => {
-    document.removeEventListener("keydown", onKeyDown);
+    document.removeEventListener("keydown", onKeyDown, true);
     backdrop.remove();
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape") close();
+    if (event.key !== "Escape") return;
+    stopEvent(event);
+    close();
   };
 
   cancel.addEventListener("click", close);
@@ -62,7 +65,7 @@ export function openDatePickerModal(dateNode: HTMLElement) {
   backdrop.appendChild(modal);
   document.body.appendChild(backdrop);
 
-  document.addEventListener("keydown", onKeyDown);
+  document.addEventListener("keydown", onKeyDown, true);
   modal.focus();
   input.focus();
 }
@@ -97,7 +100,7 @@ export function openImagePickerModal(
   fileInput.style.display = "none";
 
   const close = () => {
-    document.removeEventListener("keydown", onKeyDown);
+    document.removeEventListener("keydown", onKeyDown, true);
     backdrop.remove();
   };
 
@@ -108,7 +111,9 @@ export function openImagePickerModal(
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape") close();
+    if (event.key !== "Escape") return;
+    stopEvent(event);
+    close();
   };
 
   fileInput.addEventListener("change", async () => {
@@ -186,6 +191,6 @@ export function openImagePickerModal(
   backdrop.appendChild(modal);
   document.body.appendChild(backdrop);
 
-  document.addEventListener("keydown", onKeyDown);
+  document.addEventListener("keydown", onKeyDown, true);
   modal.focus();
 }
