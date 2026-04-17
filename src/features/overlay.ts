@@ -193,7 +193,7 @@ export function createOverlayController() {
     copyButton.addEventListener("click", async (event) => {
       event.preventDefault();
       event.stopPropagation();
-      await copyTweetAsPng(shell, copyButton);
+      await copyTweetAsPng(clone, copyButton);
     });
 
     let isEditing = false;

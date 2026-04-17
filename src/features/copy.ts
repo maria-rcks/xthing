@@ -2,6 +2,27 @@ import { toBlob } from "html-to-image";
 import { OVERLAY_ID } from "../constants";
 import { isTransparent } from "../utils/color";
 
+const COPY_MAX_DIMENSION = 4096;
+const COPY_MAX_AREA = 8_388_608;
+const COPY_MIN_SCALE = 0.5;
+const COPY_EXCLUDED_SELECTORS = [".xfs-quote-remove", '[data-xfs-verify-placeholder="1"]'];
+
+function getCopyRenderSize(target: HTMLElement) {
+  const { width, height } = target.getBoundingClientRect();
+  const safeWidth = Math.max(1, Math.ceil(width));
+  const safeHeight = Math.max(1, Math.ceil(height));
+  const preferredScale = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+  const maxDimensionScale = COPY_MAX_DIMENSION / Math.max(safeWidth, safeHeight);
+  const maxAreaScale = Math.sqrt(COPY_MAX_AREA / (safeWidth * safeHeight));
+  const scale = Math.max(COPY_MIN_SCALE, Math.min(preferredScale, maxDimensionScale, maxAreaScale));
+
+  return {
+    canvasHeight: Math.max(1, Math.round(safeHeight * scale)),
+    canvasWidth: Math.max(1, Math.round(safeWidth * scale)),
+    pixelRatio: 1,
+  };
+}
+
 export async function copyTweetAsPng(target: HTMLElement, copyButton: HTMLButtonElement) {
   const previousLabel = copyButton.getAttribute("aria-label") || "Copy tweet as PNG";
 
@@ -16,9 +37,13 @@ export async function copyTweetAsPng(target: HTMLElement, copyButton: HTMLButton
 
   try {
     const blob = await toBlob(target, {
-      pixelRatio: Math.min(4, Math.max(2, window.devicePixelRatio * 2)),
       cacheBust: false,
       backgroundColor: background,
+      filter: (node) => {
+        if (!(node instanceof HTMLElement)) return true;
+        return !COPY_EXCLUDED_SELECTORS.some((selector) => node.matches(selector));
+      },
+      ...getCopyRenderSize(target),
     });
 
     if (!blob) throw new Error("Failed to render image blob");
