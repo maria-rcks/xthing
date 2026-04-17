@@ -99,6 +99,36 @@ export function injectStyles() {
       cursor: pointer;
     }
 
+    .xfs-quote-card {
+      position: relative;
+    }
+
+    .xfs-quote-remove {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      background: rgba(15, 20, 25, 0.9);
+      color: #fff;
+      font-size: 16px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+      z-index: 2;
+      cursor: pointer;
+    }
+
+    .x-fullscreen-clone.xfs-is-editing .xfs-quote-card:hover .xfs-quote-remove {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
     .xfs-image-modal-backdrop {
       position: fixed;
       inset: 0;

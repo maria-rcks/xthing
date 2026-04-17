@@ -60,12 +60,14 @@ function getCountEditableNode(control: HTMLElement): HTMLElement {
     }
   });
 
-  const transition = control.querySelector<HTMLElement>('span[data-testid="app-text-transition-container"]');
+  const transition = control.querySelector<HTMLElement>(
+    'span[data-testid="app-text-transition-container"]',
+  );
   if (transition) {
     const preferred =
-      transition.querySelector<HTMLElement>('span.css-1jxf684 span') ||
-      transition.querySelector<HTMLElement>('span.css-1jxf684') ||
-      transition.querySelector<HTMLElement>('span') ||
+      transition.querySelector<HTMLElement>("span.css-1jxf684 span") ||
+      transition.querySelector<HTMLElement>("span.css-1jxf684") ||
+      transition.querySelector<HTMLElement>("span") ||
       transition;
 
     preferred.setAttribute("data-xfs-count-text", "1");
@@ -87,7 +89,8 @@ function getCountEditableNode(control: HTMLElement): HTMLElement {
   transitionSpan.style.transform = "translate3d(0px, 0px, 0px)";
 
   const valueSpan = document.createElement("span");
-  valueSpan.className = "css-1jxf684 r-1ttztb7 r-qvutc0 r-poiln3 r-n6v787 r-1cwl3u0 r-1k6nrdp r-n7gxbd";
+  valueSpan.className =
+    "css-1jxf684 r-1ttztb7 r-qvutc0 r-poiln3 r-n6v787 r-1cwl3u0 r-1k6nrdp r-n7gxbd";
   valueSpan.setAttribute("data-xfs-count-text", "1");
   valueSpan.textContent = "\u00A0";
 
@@ -132,7 +135,7 @@ export function wireCountControlEditing(clone: HTMLElement, control: HTMLElement
       if (!text) editableNode.textContent = "";
       focusEnd(editableNode);
     },
-    true
+    true,
   );
 
   editableNode.addEventListener("blur", () => {
@@ -148,23 +151,8 @@ export function wireCountControlEditing(clone: HTMLElement, control: HTMLElement
 }
 
 function collectEditableImageTargets(clone: HTMLElement): HTMLElement[] {
-  const userName = clone.querySelector('[data-testid="User-Name"]');
-  const allProfileImages = Array.from(clone.querySelectorAll<HTMLElement>('img[src*="profile_images"]'));
-
-  const profileCandidate =
-    allProfileImages.find((img) => !img.closest('[data-testid="User-Name"] div[role="link"]')) ||
-    allProfileImages[0] ||
-    null;
-
-  const targets: HTMLElement[] = [];
-  if (profileCandidate) targets.push(profileCandidate);
-
-  if (userName) {
-    const companyImg = userName.querySelector<HTMLElement>('div[role="link"] img[src*="profile_images"]');
-    if (companyImg && companyImg !== profileCandidate) targets.push(companyImg);
-  }
-
-  return targets;
+  const images = Array.from(clone.querySelectorAll<HTMLElement>('img[src*="profile_images"]'));
+  return Array.from(new Set(images));
 }
 
 function applyImageToVisualContainer(target: HTMLElement, nextUrl: string) {
@@ -181,10 +169,12 @@ function applyImageToVisualContainer(target: HTMLElement, nextUrl: string) {
     img.setAttribute("src", nextUrl);
   });
 
-  const bgNodes = [container, ...Array.from(container.querySelectorAll<HTMLElement>("*"))].filter((el) => {
-    const bg = el.style.backgroundImage;
-    return Boolean(bg && bg.includes("url("));
-  });
+  const bgNodes = [container, ...Array.from(container.querySelectorAll<HTMLElement>("*"))].filter(
+    (el) => {
+      const bg = el.style.backgroundImage;
+      return Boolean(bg && bg.includes("url("));
+    },
+  );
 
   bgNodes.forEach((el) => {
     el.style.backgroundImage = `url("${nextUrl}")`;
@@ -199,9 +189,7 @@ function applyImageToVisualContainer(target: HTMLElement, nextUrl: string) {
 export function wireImageEditing(clone: HTMLElement) {
   collectEditableImageTargets(clone).forEach((target) => {
     const clickSurface =
-      target.closest<HTMLElement>('div[role="link"]') ||
-      target.closest<HTMLElement>("a") ||
-      target;
+      target.closest<HTMLElement>('div[role="link"]') || target.closest<HTMLElement>("a") || target;
 
     target.setAttribute("data-xfs-image-editable", "1");
     clickSurface.setAttribute("data-xfs-image-editable", "1");
@@ -217,7 +205,7 @@ export function wireImageEditing(clone: HTMLElement) {
       openImagePickerModal(
         isCompany ? "Change company icon" : "Change profile picture",
         (nextUrl) => applyImageToVisualContainer(target, nextUrl),
-        modalColor
+        modalColor,
       );
     };
 
@@ -229,7 +217,63 @@ export function wireImageEditing(clone: HTMLElement) {
         event.preventDefault();
         event.stopPropagation();
       },
-      true
+      true,
     );
+  });
+}
+
+function findQuotedTweetCards(clone: HTMLElement): HTMLElement[] {
+  const byClass = Array.from(
+    clone.querySelectorAll<HTMLElement>("div.r-adacv.r-1udh08x.r-1kqtdi0"),
+  );
+  if (byClass.length) return byClass;
+
+  const quotedUserNames = Array.from(
+    clone.querySelectorAll<HTMLElement>('[data-testid="User-Name"]'),
+  ).slice(1);
+  const cards = quotedUserNames
+    .map((userName) => {
+      return (
+        userName.closest<HTMLElement>("div.r-adacv.r-1udh08x.r-1kqtdi0") ||
+        userName.closest<HTMLElement>("div.r-1udh08x.r-1kqtdi0") ||
+        userName.closest<HTMLElement>('a[href*="/status/"] > div')
+      );
+    })
+    .filter((card): card is HTMLElement => !!card);
+
+  return Array.from(new Set(cards));
+}
+
+export function wireQuoteRemoval(clone: HTMLElement) {
+  findQuotedTweetCards(clone).forEach((card) => {
+    if (card.querySelector<HTMLElement>(".xfs-quote-remove")) return;
+
+    card.classList.add("xfs-quote-card");
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "xfs-quote-remove";
+    removeButton.ariaLabel = "Remove quoted tweet";
+    removeButton.textContent = "×";
+
+    removeButton.addEventListener("click", (event) => {
+      if (!clone.classList.contains("xfs-is-editing")) return;
+      stopEvent(event);
+
+      const quoteLink = card.closest<HTMLElement>('a[href*="/status/"]');
+      const removeTarget = quoteLink || card;
+      removeTarget.remove();
+    });
+
+    removeButton.addEventListener(
+      "mousedown",
+      (event) => {
+        if (!clone.classList.contains("xfs-is-editing")) return;
+        stopEvent(event);
+      },
+      true,
+    );
+
+    card.appendChild(removeButton);
   });
 }

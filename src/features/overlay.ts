@@ -3,10 +3,27 @@ import { copyIconSvgMarkup, editIconSvgMarkup } from "../ui/icons";
 import { getOverlayBackground } from "../utils/color";
 import { stopEvent } from "../utils/dom";
 import { copyTweetAsPng } from "./copy";
-import { wireClickToEditText, toggleTweetTextEditing, wireCountControlEditing, wireImageEditing } from "./editing";
+import {
+  wireClickToEditText,
+  toggleTweetTextEditing,
+  wireCountControlEditing,
+  wireImageEditing,
+  wireQuoteRemoval,
+} from "./editing";
 import { openDatePickerModal } from "./modals";
-import { getDateNode, getDisplayNameSpan, getHandleSpan, removeRelevantControl } from "./tweet-dom";
-import { applyVerifiedMode, detectVerifyMode, getVerifyAnchor, makeVerifiedBadge, VerifyMode } from "./verified";
+import {
+  getDateNode,
+  getDisplayNameSpanFromUserName,
+  getHandleSpanFromUserName,
+  removeRelevantControl,
+} from "./tweet-dom";
+import {
+  applyVerifiedModeForUserName,
+  detectVerifyModeForUserName,
+  getVerifyAnchorForUserName,
+  makeVerifiedBadge,
+  VerifyMode,
+} from "./verified";
 
 export function createOverlayController() {
   let previousBodyOverflow = "";
@@ -64,33 +81,29 @@ export function createOverlayController() {
     clone.style.zoom = `${scale}`;
 
     wireImageEditing(clone);
+    wireQuoteRemoval(clone);
 
-    const displayNameSpan = getDisplayNameSpan(clone);
-    const handleSpan = getHandleSpan(clone);
+    const userNameBlocks = Array.from(
+      clone.querySelectorAll<HTMLElement>('[data-testid="User-Name"]'),
+    );
+    userNameBlocks.forEach((userName) => {
+      const displayNameSpan = getDisplayNameSpanFromUserName(userName);
+      if (displayNameSpan) {
+        wireClickToEditText(displayNameSpan, () => {
+          if (!displayNameSpan.textContent?.trim()) displayNameSpan.textContent = " ";
+        });
+      }
+
+      const handleSpan = getHandleSpanFromUserName(userName);
+      if (handleSpan) {
+        wireClickToEditText(handleSpan, () => {
+          const raw = (handleSpan.textContent || "").replace(/\s+/g, "").trim();
+          handleSpan.textContent = raw ? (raw.startsWith("@") ? raw : `@${raw}`) : "@";
+        });
+      }
+    });
+
     const dateNode = getDateNode(clone);
-
-    const commentsControl = clone.querySelector<HTMLElement>('[data-testid="reply"]');
-    const repostsControl = clone.querySelector<HTMLElement>('[data-testid="retweet"]');
-    const likesControl = clone.querySelector<HTMLElement>('[data-testid="like"]');
-    const bookmarksControl = clone.querySelector<HTMLElement>('[data-testid="bookmark"]');
-    const quotesControl =
-      clone.querySelector<HTMLElement>('a[href*="/retweets/with_comments"]') ||
-      clone.querySelector<HTMLElement>('a[href*="/quotes"]');
-    const viewsControl = clone.querySelector<HTMLElement>('a[href*="/analytics"]');
-
-    if (displayNameSpan) {
-      wireClickToEditText(displayNameSpan, () => {
-        if (!displayNameSpan.textContent?.trim()) displayNameSpan.textContent = " ";
-      });
-    }
-
-    if (handleSpan) {
-      wireClickToEditText(handleSpan, () => {
-        const raw = (handleSpan.textContent || "").replace(/\s+/g, "").trim();
-        handleSpan.textContent = raw ? (raw.startsWith("@") ? raw : `@${raw}`) : "@";
-      });
-    }
-
     if (dateNode) {
       dateNode.setAttribute("data-xfs-editable", "1");
 
@@ -102,9 +115,18 @@ export function createOverlayController() {
           stopEvent(event);
           openDatePickerModal(dateNode);
         },
-        true
+        true,
       );
     }
+
+    const commentsControl = clone.querySelector<HTMLElement>('[data-testid="reply"]');
+    const repostsControl = clone.querySelector<HTMLElement>('[data-testid="retweet"]');
+    const likesControl = clone.querySelector<HTMLElement>('[data-testid="like"]');
+    const bookmarksControl = clone.querySelector<HTMLElement>('[data-testid="bookmark"]');
+    const quotesControl =
+      clone.querySelector<HTMLElement>('a[href*="/retweets/with_comments"]') ||
+      clone.querySelector<HTMLElement>('a[href*="/quotes"]');
+    const viewsControl = clone.querySelector<HTMLElement>('a[href*="/analytics"]');
 
     wireCountControlEditing(clone, commentsControl);
     wireCountControlEditing(clone, repostsControl);
@@ -113,53 +135,60 @@ export function createOverlayController() {
     wireCountControlEditing(clone, quotesControl);
     wireCountControlEditing(clone, viewsControl);
 
-    let verifyMode: VerifyMode = detectVerifyMode(clone);
-    const verifyAnchor = getVerifyAnchor(clone);
+    const verifyControllers = userNameBlocks.map((userName) => {
+      let verifyMode: VerifyMode = detectVerifyModeForUserName(userName);
+      const verifyAnchor = getVerifyAnchorForUserName(userName);
 
-    const installVerifyClickHandlers = () => {
-      clone.querySelectorAll<SVGElement>('svg[data-testid="icon-verified"]').forEach((badge) => {
-        badge.setAttribute("title", "Click to switch: blue → gold → none");
-        badge.addEventListener("click", (event) => {
-          if (!clone.classList.contains("xfs-is-editing")) return;
+      const installVerifyClickHandlers = () => {
+        userName
+          .querySelectorAll<SVGElement>('svg[data-testid="icon-verified"]')
+          .forEach((badge) => {
+            badge.setAttribute("title", "Click to switch: blue → gold → none");
+            badge.addEventListener("click", (event) => {
+              if (!clone.classList.contains("xfs-is-editing")) return;
 
+              event.preventDefault();
+              event.stopPropagation();
+
+              verifyMode = verifyMode === "blue" ? "gold" : verifyMode === "gold" ? "none" : "blue";
+              applyVerifiedModeForUserName(userName, verifyMode, verifyAnchor);
+              ensureVerifyControl();
+            });
+          });
+      };
+
+      const ensureVerifyControl = () => {
+        userName
+          .querySelectorAll('svg[data-xfs-verify-placeholder="1"]')
+          .forEach((el) => el.remove());
+        if (!verifyAnchor) return;
+
+        if (verifyMode !== "none") {
+          installVerifyClickHandlers();
+          return;
+        }
+
+        if (!clone.classList.contains("xfs-is-editing")) return;
+
+        const placeholder = makeVerifiedBadge("blue");
+        placeholder.setAttribute("data-xfs-verify-placeholder", "1");
+        placeholder.style.opacity = "0.45";
+        placeholder.style.cursor = "pointer";
+        placeholder.setAttribute("title", "Click to set verification");
+        placeholder.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
-
-          verifyMode = verifyMode === "blue" ? "gold" : verifyMode === "gold" ? "none" : "blue";
-          applyVerifiedMode(clone, verifyMode, verifyAnchor);
+          verifyMode = "blue";
+          applyVerifiedModeForUserName(userName, verifyMode, verifyAnchor);
           ensureVerifyControl();
         });
-      });
-    };
 
-    const ensureVerifyControl = () => {
-      clone.querySelectorAll('svg[data-xfs-verify-placeholder="1"]').forEach((el) => el.remove());
-      if (!verifyAnchor) return;
+        verifyAnchor.parent.insertBefore(placeholder, verifyAnchor.nextSibling);
+      };
 
-      if (verifyMode !== "none") {
-        installVerifyClickHandlers();
-        return;
-      }
-
-      if (!clone.classList.contains("xfs-is-editing")) return;
-
-      const placeholder = makeVerifiedBadge("blue");
-      placeholder.setAttribute("data-xfs-verify-placeholder", "1");
-      placeholder.style.opacity = "0.45";
-      placeholder.style.cursor = "pointer";
-      placeholder.setAttribute("title", "Click to set verification");
-      placeholder.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        verifyMode = "blue";
-        applyVerifiedMode(clone, verifyMode, verifyAnchor);
-        ensureVerifyControl();
-      });
-
-      verifyAnchor.parent.insertBefore(placeholder, verifyAnchor.nextSibling);
-    };
-
-    ensureVerifyControl();
+      ensureVerifyControl();
+      return { ensureVerifyControl };
+    });
 
     copyButton.addEventListener("click", async (event) => {
       event.preventDefault();
@@ -177,14 +206,18 @@ export function createOverlayController() {
       toggleTweetTextEditing(clone, isEditing);
 
       if (!isEditing) {
-        clone.querySelectorAll<HTMLElement>('[data-xfs-editable="1"], [data-xfs-count-text="1"]').forEach((el) => {
-          el.contentEditable = "false";
-        });
+        clone
+          .querySelectorAll<HTMLElement>('[data-xfs-editable="1"], [data-xfs-count-text="1"]')
+          .forEach((el) => {
+            el.contentEditable = "false";
+          });
       }
 
-      ensureVerifyControl();
+      verifyControllers.forEach((controller) => controller.ensureVerifyControl());
       editButton.setAttribute("aria-label", isEditing ? "Done editing" : "Edit tweet content");
-      editButton.style.borderColor = isEditing ? "rgba(29, 155, 240, 0.85)" : "rgba(255, 255, 255, 0.2)";
+      editButton.style.borderColor = isEditing
+        ? "rgba(29, 155, 240, 0.85)"
+        : "rgba(255, 255, 255, 0.2)";
     });
 
     shell.appendChild(clone);

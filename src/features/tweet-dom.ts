@@ -12,8 +12,7 @@ export function removeRelevantControl(clone: HTMLElement) {
   });
 }
 
-export function getDisplayNameSpan(clone: HTMLElement): HTMLElement | null {
-  const userName = clone.querySelector('[data-testid="User-Name"]');
+export function getDisplayNameSpanFromUserName(userName: Element | null): HTMLElement | null {
   if (!userName) return null;
 
   const spans = Array.from(userName.querySelectorAll("span"));
@@ -25,8 +24,7 @@ export function getDisplayNameSpan(clone: HTMLElement): HTMLElement | null {
   );
 }
 
-export function getHandleSpan(clone: HTMLElement): HTMLElement | null {
-  const userName = clone.querySelector('[data-testid="User-Name"]');
+export function getHandleSpanFromUserName(userName: Element | null): HTMLElement | null {
   if (!userName) return null;
 
   const spans = Array.from(userName.querySelectorAll("span"));
@@ -36,6 +34,14 @@ export function getHandleSpan(clone: HTMLElement): HTMLElement | null {
       return txt.startsWith("@");
     }) as HTMLElement | undefined) || null
   );
+}
+
+export function getDisplayNameSpan(clone: HTMLElement): HTMLElement | null {
+  return getDisplayNameSpanFromUserName(clone.querySelector('[data-testid="User-Name"]'));
+}
+
+export function getHandleSpan(clone: HTMLElement): HTMLElement | null {
+  return getHandleSpanFromUserName(clone.querySelector('[data-testid="User-Name"]'));
 }
 
 export function getDateNode(clone: HTMLElement): HTMLElement | null {
