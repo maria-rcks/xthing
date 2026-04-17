@@ -103,8 +103,19 @@ export function injectStyles() {
       font-size: 11px;
       font-weight: 600;
       line-height: 1;
+      opacity: 0;
       padding: 6px 9px;
+      pointer-events: none;
+      transform: translateY(-4px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
       white-space: nowrap;
+    }
+
+    .xfs-copy-control:hover .xfs-copy-meta,
+    .xfs-copy-control:focus-within .xfs-copy-meta,
+    .xfs-copy-control.is-open .xfs-copy-meta {
+      opacity: 1;
+      transform: translateY(0);
     }
 
     .xfs-copy-menu {
