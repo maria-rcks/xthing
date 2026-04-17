@@ -67,7 +67,11 @@ export function openDatePickerModal(dateNode: HTMLElement) {
   input.focus();
 }
 
-export function openImagePickerModal(title: string, onApply: (nextUrl: string) => void, modalColor: string) {
+export function openImagePickerModal(
+  title: string,
+  onApply: (nextUrl: string) => void,
+  modalColor: string,
+) {
   const backdrop = document.createElement("div");
   backdrop.className = "xfs-image-modal-backdrop";
 
@@ -146,7 +150,9 @@ export function openImagePickerModal(title: string, onApply: (nextUrl: string) =
 
   modal.addEventListener("paste", async (event) => {
     const items = event.clipboardData?.items;
-    const imageItem = items ? Array.from(items).find((item) => item.type.startsWith("image/")) : null;
+    const imageItem = items
+      ? Array.from(items).find((item) => item.type.startsWith("image/"))
+      : null;
 
     if (imageItem) {
       const file = imageItem.getAsFile();

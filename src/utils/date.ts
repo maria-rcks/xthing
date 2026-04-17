@@ -2,13 +2,13 @@ export function formatTwitterDate(date: Date): string {
   const time = new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "2-digit",
-    hour12: true
+    hour12: true,
   }).format(date);
 
   const day = new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
-    year: "numeric"
+    year: "numeric",
   }).format(date);
 
   return `${time} · ${day}`;

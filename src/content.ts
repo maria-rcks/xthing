@@ -16,7 +16,7 @@ function bootstrap() {
     getActiveTweet: () => activeTweetForMenu,
     setActiveTweet: (tweet) => {
       activeTweetForMenu = tweet;
-    }
+    },
   });
 }
 

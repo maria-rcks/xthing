@@ -8,18 +8,25 @@ export async function copyTweetAsPng(target: HTMLElement, copyButton: HTMLButton
   const targetBg = getComputedStyle(target).backgroundColor;
   const overlayNode = (target.closest(`#${OVERLAY_ID}`) as Element | null) || document.body;
   const overlayBg = getComputedStyle(overlayNode).backgroundColor;
-  const background = !isTransparent(targetBg) ? targetBg : !isTransparent(overlayBg) ? overlayBg : "rgb(15, 20, 25)";
+  const background = !isTransparent(targetBg)
+    ? targetBg
+    : !isTransparent(overlayBg)
+      ? overlayBg
+      : "rgb(15, 20, 25)";
 
   try {
     const blob = await toBlob(target, {
       pixelRatio: Math.min(4, Math.max(2, window.devicePixelRatio * 2)),
       cacheBust: false,
-      backgroundColor: background
+      backgroundColor: background,
     });
 
     if (!blob) throw new Error("Failed to render image blob");
 
-    const pngBlob = blob.type === "image/png" ? blob : new Blob([await blob.arrayBuffer()], { type: "image/png" });
+    const pngBlob =
+      blob.type === "image/png"
+        ? blob
+        : new Blob([await blob.arrayBuffer()], { type: "image/png" });
     await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
 
     copyButton.style.borderColor = "rgba(0, 186, 124, 0.95)";

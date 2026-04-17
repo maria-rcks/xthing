@@ -14,7 +14,7 @@ export function getOverlayBackground(article: HTMLElement): string {
     article.closest('[data-testid="cellInnerDiv"]'),
     article.closest('[data-testid="primaryColumn"]'),
     document.body,
-    document.documentElement
+    document.documentElement,
   ];
 
   for (const node of candidates) {

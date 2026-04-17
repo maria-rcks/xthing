@@ -21,7 +21,7 @@ function isTweetContextMenu(menu: HTMLElement): boolean {
     "request community note",
     "add/remove from lists",
     "unfollow @",
-    "block @"
+    "block @",
   ];
 
   return tweetMenuSignals.some((signal) => text.includes(signal));
@@ -80,16 +80,20 @@ function wireMoreButtonTracking(options: MenuIntegrationOptions) {
       options.setActiveTweet(tweet);
 
       setTimeout(() => {
-        document.querySelectorAll<HTMLElement>('[role="menu"]').forEach((menu) => patchMenu(menu, options));
+        document
+          .querySelectorAll<HTMLElement>('[role="menu"]')
+          .forEach((menu) => patchMenu(menu, options));
       }, 40);
     },
-    true
+    true,
   );
 }
 
 function observeMenus(options: MenuIntegrationOptions) {
   const observer = new MutationObserver(() => {
-    document.querySelectorAll<HTMLElement>('[role="menu"]').forEach((menu) => patchMenu(menu, options));
+    document
+      .querySelectorAll<HTMLElement>('[role="menu"]')
+      .forEach((menu) => patchMenu(menu, options));
   });
 
   observer.observe(document.documentElement, { childList: true, subtree: true });
