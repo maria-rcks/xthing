@@ -7,23 +7,66 @@ const COPY_MAX_AREA = 8_388_608;
 const COPY_MIN_SCALE = 0.5;
 const COPY_EXCLUDED_SELECTORS = [".xfs-quote-remove", '[data-xfs-verify-placeholder="1"]'];
 
-function getCopyRenderSize(target: HTMLElement) {
-  const { width, height } = target.getBoundingClientRect();
-  const safeWidth = Math.max(1, Math.ceil(width));
-  const safeHeight = Math.max(1, Math.ceil(height));
-  const preferredScale = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
-  const maxDimensionScale = COPY_MAX_DIMENSION / Math.max(safeWidth, safeHeight);
-  const maxAreaScale = Math.sqrt(COPY_MAX_AREA / (safeWidth * safeHeight));
-  const scale = Math.max(COPY_MIN_SCALE, Math.min(preferredScale, maxDimensionScale, maxAreaScale));
+export type CopyRenderPreset = {
+  canvasHeight: number;
+  canvasWidth: number;
+  id: string;
+  label: string;
+  pixelRatio: 1;
+};
+
+function getSafeBounds(target: HTMLElement) {
+  const { height, width } = target.getBoundingClientRect();
+  return {
+    height: Math.max(1, Math.ceil(height)),
+    width: Math.max(1, Math.ceil(width)),
+  };
+}
+
+function getRenderSizeForScale(width: number, height: number, scale: number): CopyRenderPreset {
+  const maxDimensionScale = COPY_MAX_DIMENSION / Math.max(width, height);
+  const maxAreaScale = Math.sqrt(COPY_MAX_AREA / (width * height));
+  const boundedScale = Math.max(COPY_MIN_SCALE, Math.min(scale, maxDimensionScale, maxAreaScale));
 
   return {
-    canvasHeight: Math.max(1, Math.round(safeHeight * scale)),
-    canvasWidth: Math.max(1, Math.round(safeWidth * scale)),
+    canvasHeight: Math.max(1, Math.round(height * boundedScale)),
+    canvasWidth: Math.max(1, Math.round(width * boundedScale)),
+    id: "",
+    label: "",
     pixelRatio: 1,
   };
 }
 
-export async function copyTweetAsPng(target: HTMLElement, copyButton: HTMLButtonElement) {
+export function getCopyRenderPresets(target: HTMLElement): CopyRenderPreset[] {
+  const bounds = getSafeBounds(target);
+  const deviceScale = Math.max(1, globalThis.window?.devicePixelRatio || 1);
+
+  const presets = [
+    { id: "standard", label: "Standard", scale: 1 },
+    { id: "large", label: "Large", scale: Math.max(1.5, deviceScale) },
+    { id: "max", label: "Max", scale: Math.max(2, deviceScale * 1.25) },
+  ].map(({ id, label, scale }) => {
+    const preset = getRenderSizeForScale(bounds.width, bounds.height, scale);
+    preset.id = id;
+    preset.label = label;
+    return preset;
+  });
+
+  return presets.filter(
+    (preset, index, items) =>
+      items.findIndex(
+        (candidate) =>
+          candidate.canvasWidth === preset.canvasWidth &&
+          candidate.canvasHeight === preset.canvasHeight,
+      ) === index,
+  );
+}
+
+export async function copyTweetAsPng(
+  target: HTMLElement,
+  copyButton: HTMLButtonElement,
+  preset = getCopyRenderPresets(target)[0],
+) {
   const previousLabel = copyButton.getAttribute("aria-label") || "Copy tweet as PNG";
 
   const targetBg = getComputedStyle(target).backgroundColor;
@@ -43,7 +86,7 @@ export async function copyTweetAsPng(target: HTMLElement, copyButton: HTMLButton
         if (!(node instanceof HTMLElement)) return true;
         return !COPY_EXCLUDED_SELECTORS.some((selector) => node.matches(selector));
       },
-      ...getCopyRenderSize(target),
+      ...preset,
     });
 
     if (!blob) throw new Error("Failed to render image blob");
@@ -55,7 +98,10 @@ export async function copyTweetAsPng(target: HTMLElement, copyButton: HTMLButton
     await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
 
     copyButton.style.borderColor = "rgba(0, 186, 124, 0.95)";
-    copyButton.setAttribute("aria-label", "Copied PNG to clipboard");
+    copyButton.setAttribute(
+      "aria-label",
+      `Copied PNG to clipboard (${preset.canvasWidth}×${preset.canvasHeight})`,
+    );
   } catch {
     copyButton.style.borderColor = "rgba(244, 33, 46, 0.95)";
     copyButton.setAttribute("aria-label", "Clipboard copy failed");
