@@ -144,6 +144,9 @@ export function createOverlayController() {
           .querySelectorAll<SVGElement>('svg[data-testid="icon-verified"]')
           .forEach((badge) => {
             badge.setAttribute("title", "Click to switch: blue → gold → none");
+            if (badge.dataset.xfsVerifyBound === "1") return;
+
+            badge.dataset.xfsVerifyBound = "1";
             badge.addEventListener("click", (event) => {
               if (!clone.classList.contains("xfs-is-editing")) return;
 
