@@ -13,10 +13,37 @@ export function openDatePickerModal(dateNode: HTMLElement) {
   const title = document.createElement("h3");
   title.textContent = "Edit date and time";
 
+  const description = document.createElement("p");
+  description.className = "xfs-date-modal-description";
+  description.textContent = "Apply a custom timestamp to the selected post or quote.";
+
   const input = document.createElement("input");
   input.type = "datetime-local";
   const initialDate = parseDateFromNode(dateNode);
   input.value = toDateTimeLocalValue(initialDate);
+
+  const preview = document.createElement("div");
+  preview.className = "xfs-date-modal-preview";
+
+  const previewLabel = document.createElement("span");
+  previewLabel.textContent = "Preview";
+
+  const previewValue = document.createElement("strong");
+
+  const syncPreview = () => {
+    if (!input.value) {
+      previewValue.textContent = "Select a date";
+      return;
+    }
+
+    const next = new Date(input.value);
+    previewValue.textContent = Number.isNaN(next.getTime())
+      ? "Invalid date"
+      : formatTwitterDate(next);
+  };
+
+  syncPreview();
+  input.addEventListener("input", syncPreview);
 
   const actions = document.createElement("div");
   actions.className = "xfs-date-modal-actions";
@@ -59,6 +86,10 @@ export function openDatePickerModal(dateNode: HTMLElement) {
   actions.appendChild(apply);
 
   modal.appendChild(title);
+  modal.appendChild(description);
+  preview.appendChild(previewLabel);
+  preview.appendChild(previewValue);
+  modal.appendChild(preview);
   modal.appendChild(input);
   modal.appendChild(actions);
 

@@ -195,30 +195,65 @@ export function injectStyles() {
 
     .xfs-date-modal {
       width: min(360px, 92vw);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 14px;
-      background: rgb(15, 20, 25);
+      border: 1px solid #2f3336;
+      border-radius: 18px;
+      background: #000;
       color: #e7e9ea;
-      padding: 14px;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+      padding: 18px;
       display: grid;
-      gap: 10px;
+      gap: 12px;
     }
 
     .xfs-date-modal h3 {
       margin: 0;
-      font-size: 16px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .xfs-date-modal-description {
+      margin: 0;
+      color: #71767b;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .xfs-date-modal-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid #2f3336;
+      border-radius: 14px;
+      background: #080808;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #71767b;
+    }
+
+    .xfs-date-modal-preview strong {
+      color: #e7e9ea;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: right;
     }
 
     .xfs-date-modal input[type="datetime-local"],
     .xfs-date-modal input[type="text"] {
       width: 100%;
-      border: 1px solid #2b3137;
-      border-radius: 8px;
-      background: #11161a;
+      border: 1px solid #2f3336;
+      border-radius: 14px;
+      background: #080808;
       color: #e7e9ea;
-      height: 38px;
-      padding: 0 10px;
+      height: 46px;
+      padding: 0 14px;
       font-size: 14px;
+    }
+
+    .xfs-date-modal input[type="datetime-local"]:focus,
+    .xfs-date-modal input[type="text"]:focus {
+      outline: 1px solid #71767b;
+      border-color: #71767b;
     }
 
     .xfs-date-modal-actions {
@@ -228,18 +263,28 @@ export function injectStyles() {
     }
 
     .xfs-date-modal-actions button {
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid #2f3336;
       border-radius: 999px;
-      background: transparent;
+      background: #000;
       color: #e7e9ea;
-      padding: 6px 12px;
+      padding: 8px 14px;
       cursor: pointer;
+      font-weight: 600;
     }
 
     .xfs-date-modal-actions button[data-primary="1"] {
-      background: #1d9bf0;
-      border-color: transparent;
-      color: white;
+      background: #eff3f4;
+      border-color: #eff3f4;
+      color: #0f1419;
+    }
+
+    .xfs-date-modal-actions button:hover {
+      background: #16181c;
+    }
+
+    .xfs-date-modal-actions button[data-primary="1"]:hover {
+      background: #d7dbdc;
+      border-color: #d7dbdc;
     }
 
     [${MENU_ITEM_ATTR}="1"] svg {

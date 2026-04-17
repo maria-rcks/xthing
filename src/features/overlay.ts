@@ -12,7 +12,6 @@ import {
 } from "./editing";
 import { openDatePickerModal } from "./modals";
 import {
-  getDateNode,
   getDisplayNameSpanFromUserName,
   getHandleSpanFromUserName,
   removeRelevantControl,
@@ -103,8 +102,7 @@ export function createOverlayController() {
       }
     });
 
-    const dateNode = getDateNode(clone);
-    if (dateNode) {
+    clone.querySelectorAll<HTMLElement>("time").forEach((dateNode) => {
       dateNode.setAttribute("data-xfs-editable", "1");
 
       const dateClickTarget = dateNode.closest("a") || dateNode;
@@ -117,7 +115,7 @@ export function createOverlayController() {
         },
         true,
       );
-    }
+    });
 
     const commentsControl = clone.querySelector<HTMLElement>('[data-testid="reply"]');
     const repostsControl = clone.querySelector<HTMLElement>('[data-testid="retweet"]');
